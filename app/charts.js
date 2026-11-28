@@ -69,17 +69,25 @@ export function lineChart(series, { height = 300, format, yFormat, title = '' } 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart">${label}${g}</svg>`;
 }
 
-/** Horizontal bar chart. items: [{label, value, color}] — sorted descending by caller. */
-export function barChart(items, { height, format, maxLabel = 110 } = {}) {
+/** Horizontal bar chart. items: [{label, value, color}] — sorted descending by caller.
+ * With log: true, bar lengths use a log10 scale (only for all-positive values). */
+export function barChart(items, { height, format, maxLabel = 110, log = false } = {}) {
   const rowH = 34, top = 8, bottom = 8;
   const W = 920, H = height || top + bottom + items.length * rowH;
   const PL = maxLabel, PR = 96;
   const bw = W - PL - PR;
-  const max = Math.max(...items.map((i) => i.value), 0) || 1;
+  const useLog = log && items.every((i) => i.value > 0);
+  const scale = (v) => {
+    if (!useLog) return v;
+    return Math.log10(v);
+  };
+  const max = Math.max(...items.map((i) => scale(i.value)), 0) || 1;
+  const min = useLog ? Math.min(...items.map((i) => scale(i.value))) : 0;
+  const span = max - min || 1;
   let g = '';
   items.forEach((it, i) => {
     const y = top + i * rowH;
-    const w = Math.max(2, (it.value / max) * bw);
+    const w = Math.max(2, ((scale(it.value) - min) / span) * bw);
     g += `<text x="${PL - 10}" y="${y + 17}" text-anchor="end" font-size="13" font-weight="600" fill="#14213d">${esc(it.label)}</text>`;
     g += `<rect x="${PL}" y="${y + 4}" width="${w.toFixed(1)}" height="20" rx="4" fill="${it.color}"><title>${esc(it.label)}: ${esc(format ? format(it.value) : String(it.value))}</title></rect>`;
     g += `<text x="${PL + w + 8}" y="${y + 19}" font-size="13" font-weight="700" fill="#14213d">${esc(format ? format(it.value) : String(it.value))}</text>`;

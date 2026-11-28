@@ -206,13 +206,14 @@ ${bps}
 <p style="margin-top:20px"><a class="backlink" href="#/country/${prev}">&larr; ${esc(COUNTRIES[prev].name)}</a> &nbsp;·&nbsp; <a class="backlink" href="#/country/${next}">${esc(COUNTRIES[next].name)} &rarr;</a></p>`;
 }
 
-export function compare(indKey, sort) {
+export function compare(indKey, sort, logScale) {
   const key = indMeta(indKey) ? indKey : 'gdppc';
   const m = indMeta(key);
   const codes = countryCodes();
   const bars = codes
     .map((c) => ({ label: COUNTRIES[c].name, value: val(c, key, 2024), color: COUNTRY_COLORS[c] }))
     .sort((a, b) => b.value - a.value);
+  const canLog = bars.every((b) => b.value > 0);
   const series = codes.map((c) => ({ label: COUNTRIES[c].name, color: COUNTRY_COLORS[c], values: SERIES[c][key] }));
   const rows = codes.map((c) => ({
     code: c, name: COUNTRIES[c].name,
@@ -237,7 +238,9 @@ export function compare(indKey, sort) {
 </div>
 <div class="callout teal"><p><strong>2024:</strong> ${esc(best.label)} leads at ${esc(fmtValue(key, best.value))}; ${esc(worst.label)} is lowest at ${esc(fmtValue(key, worst.value))}. ${esc(COUNTRIES.idn.name)} stands at ${esc(fmtValue(key, val('idn', key, 2024)))} — ${esc(changeLine('idn', key))}.</p></div>
 <h2>2024 ranking</h2>
-<div class="card chart-box">${barChart(bars, { format: (v) => fmtValue(key, v) })}${legend(codes)}</div>
+${canLog ? `<div class="picker" role="group" aria-label="Bar scale"><button data-scale="linear" class="${!logScale ? 'on' : ''}">Linear scale</button><button data-scale="log" class="${logScale ? 'on' : ''}">Log scale</button></div>
+<p class="chart-note">Log scale spreads out values that differ by orders of magnitude — for example Singapore's GDP per capita next to the others. Labels always show the real value.</p>` : ''}
+<div class="card chart-box">${barChart(bars, { format: (v) => fmtValue(key, v), log: !!logScale })}${legend(codes)}</div>
 <h2>The decade, 2015–2024</h2>
 <div class="card chart-box">${lineChart(series, { format: (v) => fmtValue(key, v), yFormat: (v) => fmtAxis(key, v) })}${legend(codes)}</div>
 <h2>Numbers</h2>

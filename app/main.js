@@ -10,7 +10,7 @@ import { YEARS, COUNTRIES, INDICATORS, SERIES } from './data.js';
 import { overview, country, compare, dataPage, about, missing, fmtValue, fmtCompact } from './views.js';
 
 const app = document.getElementById('app');
-const state = { sort: null, filter: '' };
+const state = { sort: null, filter: '', logScale: false };
 
 function parseHash() {
   const raw = location.hash.replace(/^#/, '');
@@ -34,7 +34,7 @@ function render() {
   } else if (parts[0] === 'compare') {
     nav = 'compare';
     const ind = query.get('ind') || 'gdppc';
-    html = compare(ind, state.sort?.table === 'compare' ? state.sort : null);
+    html = compare(ind, state.sort?.table === 'compare' ? state.sort : null, state.logScale);
   } else if (parts[0] === 'data') {
     nav = 'data';
     html = dataPage(state.filter);
@@ -117,6 +117,12 @@ document.addEventListener('click', (ev) => {
   const cBtn = ev.target.closest('button[data-country]');
   if (cBtn) {
     history.replaceState(null, '', `#/country/${cBtn.dataset.country}`);
+    render();
+    return;
+  }
+  const scaleBtn = ev.target.closest('button[data-scale]');
+  if (scaleBtn) {
+    state.logScale = scaleBtn.dataset.scale === 'log';
     render();
     return;
   }
